@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Christmas Sliding Puzzle</title>
+
+    <style>
+      :root {
+        --bg1: #070b18;
+        --bg2: #081a3a;
+        --text: #f2f6ff;
+        --muted: #b8c5e8;
+        --accent: #2ee59d;
+        --accent2: #4cc3ff;
+        --danger: #ff5b6e;
+        --shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+      }
+
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+        color: var(--text);
+        background: linear-gradient(180deg, var(--bg2), var(--bg1));
+        min-height: 100vh;
+      }
+
+      .topbar {
+        display: flex;
+        gap: 16px;
+        justify-content: space-between;
+        align-items: center;
+        padding: 18px 20px;
+        position: sticky;
+        top: 0;
+        background: rgba(8, 14, 30, 0.92);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        z-index: 10;
+      }
+
+      .brand { display: flex; align-items: center; gap: 12px; }
+      .dot {
+        width: 12px; height: 12px; border-radius: 999px;
+        background: linear-gradient(90deg, #ff4d6d, #2ee59d, #4cc3ff);
+        box-shadow: 0 0 18px rgba(46, 229, 157, 0.25);
+      }
+      .title { font-weight: 900; letter-spacing: 0.2px; }
+      .subtitle { color: var(--muted); font-size: 0.92rem; }
+
+      .hud { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+      .pill {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 999px;
+        padding: 8px 12px;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+      .label { color: var(--muted); font-size: 0.85rem; }
+      .value { font-weight: 900; min-width: 56px; text-align: right; }
+      .select {
+        background: rgba(0, 0, 0, 0.25);
+        color: var(--text);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        padding: 6px 10px;
+        border-radius: 12px;
+        outline: none;
+        font-weight: 800;
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 18px;
+        padding: 18px 20px 28px;
+        align-items: start;
+      }
+
+      .gameCard, .leaderCard {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+      }
+      .gameCard { padding: 16px; }
+      .leaderCard { padding: 16px; }
+
+      .welcome {
+        padding: 14px;
+        border-radius: 14px;
+        background: rgba(0, 0, 0, 0.22);
+        border: 1px dashed rgba(255, 255, 255, 0.2);
+        margin-bottom: 14px;
+      }
+      .welcome h1 { margin: 0 0 6px; font-size: 1.55rem; }
+      .welcome p { margin: 0 0 12px; color: var(--muted); }
+      .hint { margin-top: 10px; color: rgba(255,255,255,0.7); font-size: 0.9rem; }
+
+      .boardWrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .board {
+        width: 460px;
+        height: 460px;
+        max-width: 92vw;
+        max-height: 92vw;
+        min-width: 320px;
+        min-height: 320px;
+        border-radius: 18px;
+        background: rgba(0, 0, 0, 0.26);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 18px 35px rgba(0, 0, 0, 0.35);
+      }
+
+      .tile {
+        position: absolute;
+        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        box-shadow: 0 14px 28px rgba(0, 0, 0, 0.3);
+        cursor: pointer;
+        user-select: none;
+        transform: translate3d(var(--x), var(--y), 0);
+        transition: transform 160ms ease;
+        overflow: hidden;
+        background: rgba(255, 255, 255, 0.06);
+      }
+      .tile::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image: var(--img);
+        background-size: var(--bgSize);
+        background-position: var(--bgPos);
+      }
+      .tile.empty { opacity: 0; pointer-events: none; }
+
+      .controls {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+
+      .btn {
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--text);
+        padding: 10px 14px;
+        border-radius: 14px;
+        font-weight: 900;
+        cursor: pointer;
+        transition: transform 160ms ease, background 160ms ease;
+      }
+      .btn:hover { transform: scale(1.06); background: rgba(255, 255, 255, 0.1); }
+      .btn:active { transform: scale(0.98); }
+      .btn.primary { border-color: rgba(46, 229, 157, 0.45); background: rgba(46, 229, 157, 0.16); }
+      .btn.danger { border-color: rgba(255, 91, 110, 0.5); background: rgba(255, 91, 110, 0.16); }
+      .btn.ghost { background: transparent; border: 1px dashed rgba(255,255,255,0.18); }
+
+      .status {
+        min-height: 20px;
+        color: rgba(255, 255, 255, 0.9);
+        font-weight: 800;
+        text-align: center;
+      }
+
+      .leaderList { margin: 12px 0 0; padding-left: 22px; }
+      .leaderItem {
+        background: rgba(0, 0, 0, 0.18);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 14px;
+        padding: 10px 12px;
+        margin: 10px 0;
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: center;
+      }
+
+      @keyframes shake {
+        0% { transform: translateX(0); }
+        20% { transform: translateX(-6px); }
+        40% { transform: translateX(6px); }
+        60% { transform: translateX(-4px); }
+        80% { transform: translateX(4px); }
+        100% { transform: translateX(0); }
+      }
+      .shake { animation: shake 220ms ease; }
+
+      /* ✅ modal: hidden by default */
+      .hidden { display: none !important; }
+      .modalBackdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.6);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 18px;
+        z-index: 50;
+      }
+      .modal {
+        width: 520px;
+        max-width: 96vw;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+        padding: 16px;
+      }
+      .input {
+        width: 100%;
+        padding: 12px 12px;
+        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(0, 0, 0, 0.28);
+        color: var(--text);
+        outline: none;
+        font-weight: 900;
+      }
+      .modalActions {
+        display: flex;
+        gap: 10px;
+        margin-top: 12px;
+        justify-content: flex-end;
+      }
+    </style>
+  </head>
+
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="dot"></span>
+        <div>
+          <div class="title">Christmas Sliding Puzzle</div>
+          <div class="subtitle">Unscramble the image as fast as you can 🎄</div>
+        </div>
+      </div>
+
+      <div class="hud">
+        <div class="pill"><span class="label">Time</span><span id="timer" class="value">00:00</span></div>
+        <div class="pill"><span class="label">Moves</span><span id="moves" class="value">0</span></div>
+        <div class="pill">
+          <span class="label">Image</span>
+          <select id="imageSelect" class="select">
+            <option value="tree">Christmas Tree</option>
+            <option value="snowman">Snowman</option>
+            <option value="santa">Santa</option>
+          </select>
+        </div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="gameCard">
+        <div class="welcome" id="welcome">
+          <h1>Ready to play?</h1>
+          <p>Press <b>Start</b> to begin the timer. Click tiles next to the empty space to slide them.</p>
+          <button id="startBtn" class="btn primary">Start</button>
+          <div class="hint">Tip: Scroll down to view the leaderboard any time.</div>
+        </div>
+
+        <div class="boardWrap">
+          <div id="board" class="board" aria-label="Sliding puzzle board"></div>
+
+          <div class="controls">
+            <button id="shuffleBtn" class="btn">Scramble</button>
+            <button id="resetBtn" class="btn">Reset</button>
+            <button id="finishBtn" class="btn danger">Finish</button>
+          </div>
+
+          <div id="status" class="status" role="status" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <aside class="leaderCard">
+        <h2>Leaderboard</h2>
+        <p class="small">Fastest times win. Saved on this device (localStorage).</p>
+        <ol id="leaderboard" class="leaderList"></ol>
+        <button id="clearScoresBtn" class="btn ghost smallBtn">Clear leaderboard</button>
+      </aside>
+    </main>
+
+    <div id="modalBackdrop" class="modalBackdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal">
+        <h3>Nice! You solved it 🎉</h3>
+        <p>Your time: <b id="finalTime">00:00</b><br />Enter your name to save your score:</p>
+        <input id="nameInput" class="input" maxlength="18" placeholder="Your name" />
+        <div class="modalActions">
+          <button id="saveScoreBtn" class="btn primary">Enter</button>
+          <button id="cancelSaveBtn" class="btn">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
